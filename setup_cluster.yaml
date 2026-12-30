@@ -1,0 +1,18 @@
+---
+- name: setup all nodes
+  hosts: all
+  become: true
+  roles:
+    - common
+
+- name: initialize kubeadm
+  hosts: control
+  become: true
+  roles:
+    - control
+
+- name: connect worker nodes
+  hosts: worker
+  become: true
+  roles:
+    - worker

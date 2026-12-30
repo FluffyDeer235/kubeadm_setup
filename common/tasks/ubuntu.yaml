@@ -1,0 +1,44 @@
+---
+
+- name: make sure the apt keyrings directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# apt accepts an ASCII-armored .asc key in signed-by, so no gpg --dearmor needed
+- name: download k8s repo signing key
+  ansible.builtin.get_url:
+    url: "https://pkgs.k8s.io/core:/stable:/v{{ repo_ver }}/deb/Release.key"
+    dest: /etc/apt/keyrings/kubernetes-apt-keyring.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+# the trailing " /" is a flat repo: no suite or component
+- name: add k8s repo (ubuntu workers)
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.asc] https://pkgs.k8s.io/core:/stable:/v{{ repo_ver }}/deb/ /"
+    filename: kubernetes
+    state: present
+
+- name: install containerd, kubelet, kubeadm, kubectl
+  ansible.builtin.apt:
+    name:
+      - containerd
+      - kubelet
+      - kubeadm
+      - kubectl
+    state: present
+    update_cache: true
+
+- name: hold k8s packages so apt upgrade doesn't bump them
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  loop:
+    - kubelet
+    - kubeadm
+    - kubectl

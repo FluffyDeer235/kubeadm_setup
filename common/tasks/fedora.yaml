@@ -1,0 +1,25 @@
+---
+
+- name: add k8s repo (fedora control node)
+  ansible.builtin.template:
+    src: kubernetes_repo.j2
+    dest: /etc/yum.repos.d/kubernetes.repo
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: install containerd
+  ansible.builtin.dnf:
+    name: containerd
+    state: present
+
+# the repo file excludes these so a normal `dnf upgrade` can't bump them;
+# disable_excludes lets this one task install them anyway
+- name: install kubelet, kubeadm, kubectl
+  ansible.builtin.dnf:
+    name:
+      - kubelet
+      - kubeadm
+      - kubectl
+    state: present
+    disable_excludes: kubernetes
